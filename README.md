@@ -117,6 +117,38 @@ Today, the second request does not automatically contain the first one. Your tas
 
 Start by asking your coding assistant to **inspect `src/index.js` and `public/app.js`, propose an implementation plan, then make changes**. Test the result rather than assuming generated code is correct. Persistent memory across browser sessions is an **optional extension**, not a requirement for the first challenge.
 
+### Implementation in this copy
+
+Session memory is now implemented. Every new message is sent to the Agent **together with the full conversation history** of the current session.
+
+#### How it works
+
+- **Browser (`public/app.js`)** — each tab creates a `sessionId` with `crypto.randomUUID()` and stores it in `sessionStorage`. The id is sent with every `/api/chat` request. On page load, the app calls `/api/history` and redraws earlier messages.
+- **Server (`src/index.js`)** — an in-memory `Map` stores one conversation per `sessionId`:
+  - `history`: the full Agent input items. On each turn the server runs `run(ellaAgent, [...history, newUserMessage])`, then saves `result.history`.
+  - `messages`: a simple `{ role, text }` list used only to restore the UI.
+
+#### API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/chat` | Body `{ prompt, sessionId }`. Runs the Agent with all previous turns of this session and returns `{ response }`. |
+| `GET /api/history?sessionId=...` | Returns `{ messages }` for the session so the page can be restored after a refresh. |
+
+#### Lifetime of the memory
+
+| Action | Conversation history |
+| --- | --- |
+| Refresh the page | Kept (same `sessionId` in `sessionStorage`, history still in server memory) |
+| Restart the server (`npm start` again) | Cleared (history only lives in server memory) |
+| Close the tab or open a new tab | New conversation (new `sessionId`) |
+
+Different tabs or users get different `sessionId`s, so they never share one history.
+
+**Known limitation:** history length is unlimited, so very long conversations make every request larger (more tokens). Keeping only the most recent N turns would be a possible improvement.
+
+**Verified with the Cookie-style test:** after "My name is Kai, please remember it.", asking "What is my name?" in the same session returned "Your name is Kai."
+
 Commit and push your working result:
 
 ~~~bash
@@ -156,7 +188,7 @@ package.json             Dependencies and npm scripts
 package-lock.json        Dependency lockfile
 ~~~
 
-Persona identity, interests, and behavior guidelines live in **src/personas/001.json**. **src/agent.js** turns this data into Agent instructions. The back end in **src/index.js** handles requests to OpenAI; **public/app.js** controls the browser conversation.
+Persona identity, interests, and behavior guidelines live in **src/personas/001.json**. **src/agent.js** turns this data into Agent instructions. The back end in **src/index.js** handles requests to OpenAI and keeps per-session conversation history in memory; **public/app.js** controls the browser conversation and restores it after a page refresh.
 
 ## Troubleshooting
 

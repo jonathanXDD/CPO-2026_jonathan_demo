@@ -27,6 +27,19 @@ const initialMessage = document.querySelector("#initialMessage");
 let persona = null;
 let personaImage = "";
 
+// A per-tab conversation id. sessionStorage survives page refreshes,
+// while the actual history lives in server memory (cleared on server restart).
+let sessionId = null;
+try {
+  sessionId = sessionStorage.getItem("personaSessionId");
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem("personaSessionId", sessionId);
+  }
+} catch {
+  sessionId = crypto.randomUUID();
+}
+
 // Move the conversation window to the newest message.
 function scrollToLatest() {
   conversation.scrollTop = conversation.scrollHeight;
@@ -113,11 +126,32 @@ async function loadPersona() {
   initialAuthor.textContent = persona.name;
   initialMessage.textContent = `Hi, I’m ${persona.name}. Nice to meet you. What would you like to ask me?`;
 
+  // Restore earlier messages of this session (e.g. after a page refresh).
+  await loadHistory();
+
   input.placeholder = `Ask ${persona.name} something...`;
   statusText.textContent = "Ready to chat";
   input.disabled = false;
   sendButton.disabled = false;
   input.focus();
+}
+
+// Redraw the previous conversation stored on the server for this session.
+async function loadHistory() {
+  try {
+    const response = await fetch(`/api/history?sessionId=${encodeURIComponent(sessionId)}`);
+    if (!response.ok) return;
+    const { messages } = await response.json();
+    for (const message of messages) {
+      createMessage({
+        author: message.role === "user" ? "You" : persona.name,
+        text: message.text,
+        type: message.role === "user" ? "user" : "persona",
+      });
+    }
+  } catch {
+    // If history cannot be loaded, just start with an empty conversation.
+  }
 }
 
 // Send one interview question to the backend and display the response.
@@ -150,7 +184,7 @@ async function submitPrompt() {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, sessionId }),
     });
 
     const data = await response.json();

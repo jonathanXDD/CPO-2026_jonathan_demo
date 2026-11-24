@@ -61,21 +61,53 @@ app.get("/api/persona", (_req, res) => {
   res.json(publicPersona);
 });
 
+// In-memory conversation store: sessionId -> { history, messages }.
+// - history:  full Agent input items (sent back to the Agent every turn)
+// - messages: simple { role, text } list used to redraw the UI after a refresh
+// Because this lives in server memory, everything is cleared when the server restarts.
+const sessions = new Map();
+
+function getSessionId(value) {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 100) : "";
+}
+
+// GET /api/history returns the visible messages for one session,
+// so the browser can restore the conversation after a page refresh.
+app.get("/api/history", (req, res) => {
+  const sessionId = getSessionId(req.query.sessionId);
+  const session = sessionId ? sessions.get(sessionId) : null;
+  res.json({ messages: session?.messages || [] });
+});
+
 // POST /api/chat receives one interview question from the browser.
 app.post("/api/chat", async (req, res) => {
   // Validate that req.body.prompt exists and is a string.
   // Optional chaining (?.) avoids an error if req.body is missing.
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  const sessionId = getSessionId(req.body?.sessionId);
 
   if (!prompt) {
     return res.status(400).json({ error: "Prompt cannot be empty." });
   }
+  if (!sessionId) {
+    return res.status(400).json({ error: "Missing sessionId." });
+  }
+
+  const session = sessions.get(sessionId) || { history: [], messages: [] };
 
   try {
-    // Run the Persona Agent using this one prompt as input.
-    // At this stage the demo is intentionally stateless: each request is
-    // independent and previous interview turns are not sent automatically.
-    const result = await run(ellaAgent, prompt);
+    // Send the whole previous conversation plus the new question,
+    // so the Persona remembers everything said earlier in this session.
+    const input = [...session.history, { role: "user", content: prompt }];
+    const result = await run(ellaAgent, input);
+
+    // result.history = the input we sent + every item the Agent produced.
+    session.history = result.history;
+    session.messages.push(
+      { role: "user", text: prompt },
+      { role: "persona", text: result.finalOutput }
+    );
+    sessions.set(sessionId, session);
 
     // Send only the final text response back to the browser as JSON.
     return res.json({ response: result.finalOutput });
