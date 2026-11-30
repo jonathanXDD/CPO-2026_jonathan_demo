@@ -104,9 +104,9 @@ test("/api/history restores the conversation (page refresh)", async () => {
   await chat("s1", "How are you?");
   assert.deepEqual(await history("s1"), [
     { role: "user", text: "Hi" },
-    { role: "persona", text: "reply #1" },
+    { role: "persona", text: "reply #1", usedTools: [] },
     { role: "user", text: "How are you?" },
-    { role: "persona", text: "reply #2" },
+    { role: "persona", text: "reply #2", usedTools: [] },
   ]);
 });
 

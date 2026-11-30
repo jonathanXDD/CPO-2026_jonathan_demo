@@ -191,6 +191,59 @@ Once session memory works, develop at least one idea of your own. For example: r
 
 Explain what you changed, why you chose it, and how you verified the behavior. Commit and push this iteration separately so your Git history shows the development process.
 
+### Variation in this copy: Ella the Stylist
+
+#### Plan
+
+**Idea:** Ella is a fashion designer, so her special function is **styling advice backed by a real Agent tool**. When the user asks what to wear, Ella calls a `suggest_outfit` tool, gets a concrete outfit from a local wardrobe data file, and then explains it in her own cheerful, practical voice. Her personality stays the same: she prefers practical, durable choices over trends and loves pets.
+
+**Why a tool?** Ella's normal answers come only from the language model. With a tool, part of her answer comes from **data we designed and control**. This shows how an Agent's behavior can change without retraining the model.
+
+**Steps**
+
+1. **Wardrobe data:** `src/data/wardrobe.json` stores outfits for 6 occasions (`work`, `interview`, `date`, `casual`, `party`, `outdoor`), extra layers for 4 kinds of weather (`hot`, `mild`, `cold`, `rainy`), and pet-owner tips.
+2. **Tool:** `src/tools/stylist.js` has two parts:
+   - `suggestOutfit({ occasion, weather, pet_friendly })`, a plain function that builds the outfit from the data. It is easy to test.
+   - `stylistTool`, which wraps that function with `tool()` from the Agents SDK and a Zod schema, so the model can only send valid values.
+3. **Agent:** in `src/agent.js`, `ellaAgent` gets `tools: [stylistTool]` plus an instruction: "when someone asks what to wear, call the tool first, then answer in your own words. Don't just read out the list."
+4. **Server:** `POST /api/chat` also returns `usedTools`, the names of the tools Ella called. These are saved in the session messages so they come back after a page refresh.
+5. **UI:** when Ella used the tool, her message shows a small 👗 *Used styling tool* tag.
+6. **Tests:**
+   - unit tests for `suggestOutfit`, covering every occasion and weather plus invalid input
+   - a server test that `usedTools` is passed through and saved in history
+   - a live test where a real outfit question must make Ella call the tool
+
+**Out of scope:** real weather data and images. Ella asks the user about the weather rather than looking it up.
+
+#### Result
+
+Implemented as planned:
+
+| File | Change |
+| --- | --- |
+| `src/data/wardrobe.json` | New. Outfits for 6 occasions, layers for 4 kinds of weather, pet-owner tips. |
+| `src/tools/stylist.js` | New. `suggestOutfit()` plus the `suggest_outfit` Agent tool, with a Zod schema. |
+| `src/agent.js` | `ellaAgent` now has `tools: [stylistTool]` and styling instructions. |
+| `src/app.js` | `/api/chat` returns `usedTools`; they are saved in the session messages. |
+| `public/app.js`, `public/style.css` | 👗 *Used styling tool* tag under Ella's message (also restored after refresh). New greeting mentions styling. |
+
+**Try it:** run `npm start` and ask something like *"I have a job interview tomorrow and it's going to rain. I have a cat. What should I wear?"*
+
+#### Tests
+
+- `npm test` now runs 17 offline tests. The 7 new ones in `test/stylist.test.js` check:
+  - all 24 occasion × weather combinations give a complete outfit
+  - occasion and weather data are combined correctly
+  - pet tips are added only when `pet_friendly` is true
+  - unknown values give a helpful error
+  - the tool is attached to Ella and its schema only allows known values
+  - `usedTools` is returned by `/api/chat` and saved in `/api/history`
+- `npm run test:live` adds `test/stylist.live.test.js`, which asks a real outfit question and checks that Ella called `suggest_outfit`.
+
+**Debugging note:** after the change, the old page-refresh memory test failed because Ella's saved messages now include `usedTools: []`. The test expectation was updated; the behavior itself was correct.
+
+**Latest result:** 17/17 offline tests passed; both live tests passed. In the live outfit test, Ella called `suggest_outfit` and answered: *"I'd wear a crisp cream blouse with tailored navy trousers, polished loafers or low heels, and a smart hooded trench… the mid-tone fabrics will hide cat hair better than black wool or velvet."* A normal question ("What is your favorite movie?") did **not** call the tool.
+
 ## Project structure
 
 ~~~text
@@ -204,9 +257,13 @@ src/
   app.js                 createApp(): Express routes and session memory
   agent.js               Minimal Agent and Persona Agent instructions
   personas/001.json      Ella's profile and behavior guidance
+  data/wardrobe.json     Styling data used by Ella's tool
+  tools/stylist.js       suggest_outfit Agent tool
 test/
   memory.test.js         Offline memory tests (fake Agent)
   memory.live.test.js    Real OpenAI Cookie test (npm run test:live)
+  stylist.test.js        Offline styling tool tests
+  stylist.live.test.js   Real OpenAI styling tool test (npm run test:live)
 scripts/
   test-openai.js         API connectivity demo
   prompt-openai.js       Direct Responses API demo

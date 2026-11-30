@@ -53,7 +53,7 @@ function resizeInput() {
 
 // Create one chat message using DOM elements rather than inserting raw HTML.
 // The function receives one object argument and uses destructuring to read it.
-function createMessage({ author, text, type, thinking = false }) {
+function createMessage({ author, text, type, thinking = false, usedTools = [] }) {
   const row = document.createElement("article");
   row.className = `message-row ${type}-message-row`;
 
@@ -82,11 +82,27 @@ function createMessage({ author, text, type, thinking = false }) {
 
   block.append(authorLabel, bubble);
   row.appendChild(block);
+  showToolTag(block, usedTools);
   conversation.appendChild(row);
   scrollToLatest();
 
   // Return references so the caller can update this message later.
   return { row, bubble };
+}
+
+// Labels shown under a persona message when she used a tool.
+const TOOL_LABELS = {
+  suggest_outfit: "👗 Used styling tool",
+};
+
+// Add a small tag under a message block for each tool the Agent used.
+function showToolTag(block, usedTools = []) {
+  for (const name of usedTools) {
+    const tag = document.createElement("span");
+    tag.className = "tool-tag";
+    tag.textContent = TOOL_LABELS[name] || `🔧 Used ${name}`;
+    block.appendChild(tag);
+  }
 }
 
 // Update the interface while a request is waiting for the AI response.
@@ -124,7 +140,7 @@ async function loadPersona() {
   portrait.alt = `Portrait of ${persona.name}`;
   initialAvatar.src = personaImage;
   initialAuthor.textContent = persona.name;
-  initialMessage.textContent = `Hi, I’m ${persona.name}. Nice to meet you. What would you like to ask me?`;
+  initialMessage.textContent = `Hi, I’m ${persona.name}. Nice to meet you. Ask me anything — or ask me what to wear, styling is my thing!`;
 
   // Restore earlier messages of this session (e.g. after a page refresh).
   await loadHistory();
@@ -147,6 +163,7 @@ async function loadHistory() {
         author: message.role === "user" ? "You" : persona.name,
         text: message.text,
         type: message.role === "user" ? "user" : "persona",
+        usedTools: message.usedTools,
       });
     }
   } catch {
@@ -196,6 +213,7 @@ async function submitPrompt() {
     // Replace the temporary Thinking message with the real Agent response.
     thinkingMessage.bubble.classList.remove("thinking-bubble");
     thinkingMessage.bubble.textContent = data.response;
+    showToolTag(thinkingMessage.bubble.parentElement, data.usedTools);
   } catch (error) {
     // Network errors and server errors are both handled here.
     thinkingMessage.bubble.classList.remove("thinking-bubble");

@@ -6,8 +6,8 @@
   "description": "AI Persona 2.0 teaching and development project.",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/memory.test.js",
-    "test:live": "node --test test/memory.live.test.js",
+    "test": "node --test test/memory.test.js test/stylist.test.js",
+    "test:live": "node --test test/memory.live.test.js test/stylist.live.test.js",
     "prompt:agent": "node scripts/prompt-agent.js"
   },
   "dependencies": {

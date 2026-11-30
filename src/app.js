@@ -89,14 +89,26 @@ export function createApp({ runAgent = (input) => run(ellaAgent, input) } = {}) 
 
       // result.history = the input we sent + every item the Agent produced.
       session.history = result.history;
+
+      // Names of the tools Ella called this turn (e.g. "suggest_outfit").
+      // newItems holds only what the Agent produced in this run.
+      const usedTools = [
+        ...new Set(
+          (result.newItems || [])
+            .filter((item) => item.type === "tool_call_item")
+            .map((item) => item.rawItem?.name)
+            .filter(Boolean)
+        ),
+      ];
+
       session.messages.push(
         { role: "user", text: prompt },
-        { role: "persona", text: result.finalOutput }
+        { role: "persona", text: result.finalOutput, usedTools }
       );
       sessions.set(sessionId, session);
 
-      // Send only the final text response back to the browser as JSON.
-      return res.json({ response: result.finalOutput });
+      // Send the final text plus which tools were used back to the browser.
+      return res.json({ response: result.finalOutput, usedTools });
     } catch (error) {
       // Log the detailed error on the server, but return a simple message to the UI.
       console.error("Agent run failed:", error);

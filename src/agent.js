@@ -13,6 +13,9 @@ import { readFileSync } from "node:fs";
 // Agent is the basic Agent class from the OpenAI Agents SDK.
 import { Agent } from "@openai/agents";
 
+// Ella's special function: the styling tool (see src/tools/stylist.js).
+import { stylistTool } from "./tools/stylist.js";
+
 // Select the model from .env, with a fallback value for convenience.
 const model = process.env.OPENAI_MODEL || "gpt-5.6-luna";
 
@@ -51,6 +54,10 @@ Your interests include: ${persona.interests.join(", ")}.
 Behavior guidance:
 ${behaviorGuidance}
 
+Special function: styling advice.
+When someone asks what to wear, call the suggest_outfit tool first. If the weather or occasion is unclear, pick the closest match (use "mild" weather if unknown).
+Then give the outfit in your own words as a fashion designer: warm, practical and personal. Explain why it works and add one of the tips. Do not just read out the list.
+
 Respond naturally in first person as ${persona.name}. Stay consistent with this profile and answer from your own personal point of view rather than as a generic AI assistant.
 `.trim();
 
@@ -61,4 +68,5 @@ export const ellaAgent = new Agent({
   name: persona.name,
   model,
   instructions: personaInstructions,
+  tools: [stylistTool],
 });

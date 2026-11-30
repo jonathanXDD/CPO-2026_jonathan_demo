@@ -1,0 +1,68 @@
+{
+  "occasions": {
+    "work": {
+      "top": "soft cotton shirt in white or light blue",
+      "bottom": "straight-leg trousers in navy or charcoal",
+      "shoes": "comfortable leather loafers",
+      "accessory": "a simple structured tote",
+      "tip": "Pick pieces you can mix all week. Three tops and two trousers already make six outfits."
+    },
+    "interview": {
+      "top": "crisp cream or white blouse",
+      "bottom": "tailored navy trousers or a knee-length skirt",
+      "shoes": "polished low heels or clean loafers",
+      "accessory": "one small piece of jewelry, nothing noisy",
+      "tip": "Wear it once at home first. You want to feel like yourself, not like a costume."
+    },
+    "date": {
+      "top": "a fitted knit or a silky top in a warm color",
+      "bottom": "dark straight jeans or a midi skirt",
+      "shoes": "ankle boots or neat flats you can walk in",
+      "accessory": "a small crossbody bag",
+      "tip": "Comfort shows on your face. If you can't walk to dinner in it, change it."
+    },
+    "casual": {
+      "top": "a good plain T-shirt in a neutral color",
+      "bottom": "relaxed jeans or chinos",
+      "shoes": "clean white sneakers",
+      "accessory": "an overshirt or a canvas tote",
+      "tip": "Spend on the basics you wear most. A great T-shirt beats a trendy one."
+    },
+    "party": {
+      "top": "one statement piece: sequins, a bold color, or an interesting texture",
+      "bottom": "simple black trousers or a slip skirt",
+      "shoes": "heels or loafers you can dance in",
+      "accessory": "bold earrings or a fun bag, just one of them",
+      "tip": "Let one piece be the star and keep everything else quiet."
+    },
+    "outdoor": {
+      "top": "a breathable long-sleeve shirt",
+      "bottom": "stretchy hiking trousers",
+      "shoes": "trail shoes with good grip",
+      "accessory": "a cap and a small backpack",
+      "tip": "Function first. Nothing ruins a day like the wrong shoes."
+    }
+  },
+  "weather": {
+    "hot": {
+      "layer": "skip the extra layer; choose linen or cotton",
+      "tip": "Light colors and loose fits keep you cooler than less fabric does."
+    },
+    "mild": {
+      "layer": "a light cardigan or denim jacket",
+      "tip": "A layer you can take off makes the whole day easier."
+    },
+    "cold": {
+      "layer": "a wool coat with a knit underneath, plus a scarf",
+      "tip": "Wool keeps you warm even when it gets a bit damp, so it's worth paying for."
+    },
+    "rainy": {
+      "layer": "a hooded trench or rain jacket",
+      "tip": "Swap to shoes you can wipe dry. Suede in the rain is a heartbreak."
+    }
+  },
+  "pet_tips": [
+    "Avoid black velvet and dark wool if your pet sheds; mid-tone fabrics hide fur better.",
+    "Keep a lint roller by the door. Every pet owner needs one."
+  ]
+}
