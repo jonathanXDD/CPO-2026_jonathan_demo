@@ -124,7 +124,7 @@ Session memory is now implemented. Every new message is sent to the Agent **toge
 #### How it works
 
 - **Browser (`public/app.js`)** — each tab creates a `sessionId` with `crypto.randomUUID()` and stores it in `sessionStorage`. The id is sent with every `/api/chat` request. On page load, the app calls `/api/history` and redraws earlier messages.
-- **Server (`src/index.js`)** — an in-memory `Map` stores one conversation per `sessionId`:
+- **Server (`src/app.js`)** — an in-memory `Map` stores one conversation per `sessionId`:
   - `history`: the full Agent input items. On each turn the server runs `run(ellaAgent, [...history, newUserMessage])`, then saves `result.history`.
   - `messages`: a simple `{ role, text }` list used only to restore the UI.
 
@@ -147,7 +147,32 @@ Different tabs or users get different `sessionId`s, so they never share one hist
 
 **Known limitation:** history length is unlimited, so very long conversations make every request larger (more tokens). Keeping only the most recent N turns would be a possible improvement.
 
-**Verified with the Cookie-style test:** after "My name is Kai, please remember it.", asking "What is my name?" in the same session returned "Your name is Kai."
+#### Automated tests
+
+The routes live in `createApp()` in `src/app.js`, and `src/index.js` only starts the server. Because of this split, tests can create the app with a **fake Agent** and run without an API key.
+
+~~~bash
+npm test           # offline memory tests: fake Agent, no API key, no cost
+npm run test:live  # one real OpenAI call: the Cookie test (needs .env)
+~~~
+
+`test/memory.test.js` (built-in `node:test`, no extra packages) checks:
+
+| Test | What it proves |
+| --- | --- |
+| First message | Only the new message is sent on the first turn. |
+| Cookie test | The second turn's Agent input contains the first question **and** Ella's first reply. |
+| Many turns | History keeps growing correctly over 5 turns. |
+| Session isolation | Two `sessionId`s never see each other's messages. |
+| Page refresh | `/api/history` returns the full conversation in order. |
+| Unknown session | Returns an empty history. |
+| Server restart | A new `createApp()` starts with empty memory. |
+| Validation | Empty prompt or missing `sessionId` gives `400` and never calls the Agent. |
+| Agent failure | A failed OpenAI call returns `500` and does not add anything to the history. |
+
+`test/memory.live.test.js` runs the real Cookie test: "I have a dog named Cookie." → "What is my dog's name?" and checks that the answer contains "Cookie". It is skipped when `OPENAI_API_KEY` is missing.
+
+Latest result: `npm test` 10/10 passed; `npm run test:live` passed (Ella answered "Your dog’s name is Cookie.").
 
 Commit and push your working result:
 
@@ -175,9 +200,13 @@ public/
   app.js                 Front-end chat interaction
   assets/                Persona images
 src/
-  index.js               Express server and /api endpoints
+  index.js               Server entry point (API key check, listen)
+  app.js                 createApp(): Express routes and session memory
   agent.js               Minimal Agent and Persona Agent instructions
   personas/001.json      Ella's profile and behavior guidance
+test/
+  memory.test.js         Offline memory tests (fake Agent)
+  memory.live.test.js    Real OpenAI Cookie test (npm run test:live)
 scripts/
   test-openai.js         API connectivity demo
   prompt-openai.js       Direct Responses API demo
@@ -188,7 +217,7 @@ package.json             Dependencies and npm scripts
 package-lock.json        Dependency lockfile
 ~~~
 
-Persona identity, interests, and behavior guidelines live in **src/personas/001.json**. **src/agent.js** turns this data into Agent instructions. The back end in **src/index.js** handles requests to OpenAI and keeps per-session conversation history in memory; **public/app.js** controls the browser conversation and restores it after a page refresh.
+Persona identity, interests, and behavior guidelines live in **src/personas/001.json**. **src/agent.js** turns this data into Agent instructions. The back end in **src/app.js** handles requests to OpenAI and keeps per-session conversation history in memory; **public/app.js** controls the browser conversation and restores it after a page refresh.
 
 ## Troubleshooting
 
